@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 
 declare var XLSX: any;
@@ -604,7 +605,7 @@ const App = () => {
 
     content += '</div></body></html>';
     
-    const blob = new Blob([content], { type: 'application/msword;charset=utf-8' });
+    const blob = new Blob(['\ufeff', content], { type: 'application/vnd.ms-word;charset=utf-8' });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     const fileName = date 
