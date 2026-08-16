@@ -700,6 +700,8 @@ body {
   direction: rtl; /* Re-apply RTL for modal content */
   animation: modal-fade-in 0.3s ease-out;
   border: 1px solid var(--c-border);
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 @keyframes modal-fade-in {
