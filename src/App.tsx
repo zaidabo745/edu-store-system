@@ -244,23 +244,89 @@ const createNewSchool = (defaults: DefaultSubjectValues): School => ({
   classes: [createNewClass(defaults)],
 });
 
+// --- Utility Functions for Calculation ---
+const formatBooksCount = (count: number): string => {
+    if (count === 1) return 'كتاب واحد';
+    if (count === 2) return 'كتابين';
+    if (count >= 3 && count <= 10) return `${count} كتب`;
+    return `${count} كتاب`;
+};
+
+const calculateCartonDistribution = (totalBooksNeeded: number, booksPerCarton: number): { quantityLine: string, breakdownLine: string } => {
+    if (booksPerCarton <= 0) return { quantityLine: 'عدد الكتب بالكرتون غير صحيح.', breakdownLine: '' };
+
+    const fullCartons = Math.floor(totalBooksNeeded / booksPerCarton);
+    const remainingBooks = totalBooksNeeded % booksPerCarton;
+
+    const quarter = Math.round(booksPerCarton * 0.25);
+    const half = Math.round(booksPerCarton * 0.50);
+    const threeQuarters = Math.round(booksPerCarton * 0.75);
+    const full = booksPerCarton;
+
+    const breakdownLine = `ربع=${quarter} | نصف=${half} | ثلاثة أرباع=${threeQuarters}`;
+
+    const marks = [
+        { name: '', value: 0 },
+        { name: 'ربع', value: quarter },
+        { name: 'نصف', value: half },
+        { name: 'ثلاثة أرباع', value: threeQuarters },
+        { name: 'كرتون', value: full }
+    ];
+
+    let closestMark = marks[0];
+    let minDiff = Math.abs(remainingBooks - marks[0].value);
+
+    for (const mark of marks) {
+        const diff = Math.abs(remainingBooks - mark.value);
+        if (diff < minDiff) {
+            minDiff = diff;
+            closestMark = mark;
+        }
+    }
+
+    const diffFromMark = remainingBooks - closestMark.value;
+    
+    let cartonCount = fullCartons;
+    if (closestMark.value === full) {
+        cartonCount += 1;
+    }
+
+    let cartonStr = cartonCount === 1 ? 'كرتون واحد' : cartonCount > 0 ? `${cartonCount} كرتون` : '';
+
+    let fractionStr = '';
+    if (closestMark.value === quarter) fractionStr = 'وربع كرتون';
+    else if (closestMark.value === half) fractionStr = 'ونصف';
+    else if (closestMark.value === threeQuarters) fractionStr = 'وثلاثة أرباع كرتون';
+
+    if (fractionStr && cartonCount === 0) {
+        fractionStr = fractionStr.replace('و', '');
+        if (fractionStr === 'نصف') fractionStr = 'نصف كرتون';
+    } else if (fractionStr && cartonCount > 0 && closestMark.value === half) {
+        fractionStr = 'ونصف';
+    }
+
+    let baseStr = cartonStr;
+    if (fractionStr) {
+        baseStr = baseStr ? `${baseStr} ${fractionStr}` : fractionStr;
+    }
+
+    let result = '';
+    if (diffFromMark === 0) {
+        result = baseStr || '0 كتاب';
+    } else if (diffFromMark > 0) {
+        result = baseStr ? `${baseStr} زائد ${formatBooksCount(Math.abs(diffFromMark))}` : formatBooksCount(Math.abs(diffFromMark));
+    } else {
+        result = baseStr ? `${baseStr} ناقص ${formatBooksCount(Math.abs(diffFromMark))}` : formatBooksCount(Math.abs(diffFromMark));
+    }
+
+    return {
+        quantityLine: result,
+        breakdownLine: `تفصيل الكرتون: ${breakdownLine}`
+    };
+};
+
 // --- Pure Calculation Function ---
 const calculateClassResult = (schoolClass: SchoolClass, schoolName: string, viewMode: 'summary' | 'detailed' = 'detailed'): React.ReactElement => {
-    const getQuantityLine = (totalBooksNeeded: number, booksPerCarton: number): string => {
-        if (booksPerCarton <= 0) return 'عدد الكتب بالكرتون غير صحيح.';
-        const fullCartons = Math.floor(totalBooksNeeded / booksPerCarton);
-        const remainingBooks = totalBooksNeeded % booksPerCarton;
-
-        if (remainingBooks === 0) {
-            return `${fullCartons} كرتون بالضبط.`;
-        } else if (remainingBooks <= booksPerCarton / 2) {
-            return `${fullCartons} كرتون، مع إضافة ${remainingBooks} كتاب.`;
-        } else {
-            const booksToSubtract = booksPerCarton - remainingBooks;
-            return `${fullCartons + 1} كرتون، مع إنقاص ${booksToSubtract} كتاب.`;
-        }
-    };
-
     if (viewMode === 'summary') {
         return (
             <div className="result-summary">
@@ -277,10 +343,11 @@ const calculateClassResult = (schoolClass: SchoolClass, schoolName: string, view
                             );
                         }
                         const totalBooksNeeded = Math.ceil(subject.students * (subject.distribution / 100));
+                        const { quantityLine } = calculateCartonDistribution(totalBooksNeeded, subject.booksPerCarton);
                         return (
                              <li key={subject.id}>
                                 <span className="subject-name">{subject.name || 'مادة بدون اسم'}:</span>
-                                <span className="subject-result">{getQuantityLine(totalBooksNeeded, subject.booksPerCarton)}</span>
+                                <span className="subject-result">{quantityLine}</span>
                             </li>
                         );
                     })}
@@ -307,11 +374,7 @@ const calculateClassResult = (schoolClass: SchoolClass, schoolName: string, view
                  }
 
                 const totalBooksNeeded = Math.ceil(subject.students * (subject.distribution / 100));
-                const booksPerCarton = subject.booksPerCarton;
-                const quantityLine = getQuantityLine(totalBooksNeeded, booksPerCarton);
-                const quarter = Math.round(booksPerCarton / 4);
-                const half = Math.round(booksPerCarton / 2);
-                const threeQuarters = Math.round((booksPerCarton / 4) * 3);
+                const { quantityLine, breakdownLine } = calculateCartonDistribution(totalBooksNeeded, subject.booksPerCarton);
 
                 return (
                     <div key={subject.id} className={`result-subject-item ${isLastSubject ? 'is-last' : ''}`}>
@@ -319,7 +382,7 @@ const calculateClassResult = (schoolClass: SchoolClass, schoolName: string, view
                         <div className="result-details">
                             <p><strong>الحساب لـ:</strong> <span>{totalBooksNeeded} كتاب (بنسبة {subject.distribution}%)</span></p>
                             <p><strong>الكمية:</strong> <span>{quantityLine}</span></p>
-                            <p className="breakdown-line"><strong>تفصيل الكرتون:</strong> <span>ربع={quarter} | نصف={half} | ثلاثة أرباع={threeQuarters}</span></p>
+                            <p className="breakdown-line"><strong>{breakdownLine.split(':')[0]}:</strong> <span>{breakdownLine.split(':')[1].trim()}</span></p>
                         </div>
                     </div>
                 );
@@ -479,7 +542,9 @@ const App = () => {
 
   // --- Handlers ---
   const handleAddSchool = () => {
-    setSchools([...schools, createNewSchool(settings.defaults)]);
+    // مدرسة جديدة: المربعات فارغة عدا نسبة التوزيع
+    const defaults = { students: 0, distribution: settings.defaults.distribution, booksPerCarton: 0 };
+    setSchools([...schools, createNewSchool(defaults)]);
   };
 
   const handleRemoveSchool = (schoolId: string) => {
@@ -499,7 +564,9 @@ const App = () => {
   const handleAddClass = (schoolId: string) => {
     const school = schools.find(s => s.id === schoolId);
     if (school) {
-      const newClass = { ...createNewClass(settings.defaults), name: `الصف ${school.classes.length + 1}` };
+      // صف جديد: اسم المدرسة نفسه، عدد الطلاب والكتب فارغ عدا نسبة التوزيع
+      const defaults = { students: 0, distribution: settings.defaults.distribution, booksPerCarton: 0 };
+      const newClass = { ...createNewClass(defaults), name: `الصف ${school.classes.length + 1}` };
       updateSchool(schoolId, { classes: [...school.classes, newClass] });
     }
   };
@@ -534,8 +601,17 @@ const App = () => {
     if (school) {
         const schoolClass = school.classes.find(c => c.id === classId);
         if (schoolClass) {
-            const newSubjectWithDefaults = createNewSubject(settings.defaults);
-            updateClass(schoolId, classId, { subjects: [...schoolClass.subjects, newSubjectWithDefaults] });
+            // مادة جديدة: عدد الطلاب ونسبة التوزيع تبقى نفسها من آخر مادة، وبيانات الكتب تفرغ
+            const lastSubject = schoolClass.subjects[schoolClass.subjects.length - 1];
+            const prevStudents = lastSubject ? lastSubject.students : 0;
+            const prevDistribution = lastSubject ? lastSubject.distribution : settings.defaults.distribution;
+            
+            const newSubject = createNewSubject({
+              students: prevStudents,
+              distribution: prevDistribution,
+              booksPerCarton: 0
+            });
+            updateClass(schoolId, classId, { subjects: [...schoolClass.subjects, newSubject] });
         }
     }
   };
@@ -577,13 +653,8 @@ const App = () => {
                     const totalBooksNeeded = Math.ceil(sub.students * (sub.distribution / 100));
                     let cartonText = '0';
                     if (sub.booksPerCarton > 0) {
-                        const fullCartons = Math.floor(totalBooksNeeded / sub.booksPerCarton);
-                        const remainingBooks = totalBooksNeeded % sub.booksPerCarton;
-                        if (remainingBooks === 0) {
-                            cartonText = `${fullCartons} كرتون`;
-                        } else {
-                            cartonText = `${fullCartons} كرتون و ${remainingBooks} كتاب`;
-                        }
+                        const { quantityLine } = calculateCartonDistribution(totalBooksNeeded, sub.booksPerCarton);
+                        cartonText = quantityLine;
                     }
                     return [
                         school.name || 'مدرسة بدون اسم',
@@ -668,29 +739,14 @@ const App = () => {
                 } else {
                     const totalBooksNeeded = Math.ceil(subject.students * (subject.distribution / 100));
                     const booksPerCarton = subject.booksPerCarton;
-                    const fullCartons = Math.floor(totalBooksNeeded / booksPerCarton);
-                    const remainingBooks = totalBooksNeeded % booksPerCarton;
-
-                    let quantityLine = '';
-                    if (remainingBooks === 0) {
-                        quantityLine = `<strong>الكمية:</strong> ${fullCartons} كرتون بالضبط.`;
-                    } else if (remainingBooks <= booksPerCarton / 2) {
-                        quantityLine = `<strong>الكمية:</strong> ${fullCartons} كرتون، مع إضافة ${remainingBooks} كتاب.`;
-                    } else {
-                        const booksToSubtract = booksPerCarton - remainingBooks;
-                        quantityLine = `<strong>الكمية:</strong> ${fullCartons + 1} كرتون، مع إنقاص ${booksToSubtract} كتاب.`;
-                    }
-
-                    const quarter = Math.round(booksPerCarton / 4);
-                    const half = Math.round(booksPerCarton / 2);
-                    const threeQuarters = Math.round((booksPerCarton / 4) * 3);
-                    const breakdownLine = `<strong>تفصيل الكرتون:</strong> ربع=${quarter} | نصف=${half} | ثلاثة أرباع=${threeQuarters}`;
+                    
+                    const { quantityLine, breakdownLine } = calculateCartonDistribution(totalBooksNeeded, booksPerCarton);
 
                     content += `
                         <p class="subject-name">${subject.name || 'مادة بدون اسم'}</p>
                         <p><strong>الحساب لـ:</strong> ${totalBooksNeeded} كتاب (بنسبة ${subject.distribution}%)</p>
-                        <p>${quantityLine}</p>
-                        <p>${breakdownLine}</p>
+                        <p><strong>الكمية:</strong> ${quantityLine}</p>
+                        <p><strong>${breakdownLine.split(':')[0]}:</strong> ${breakdownLine.split(':')[1].trim()}</p>
                     `;
                 }
                 content += '</div>';
@@ -830,17 +886,6 @@ const App = () => {
       
       {activeTab === 'main' && (
         <div id="main-content">
-          <div className="main-actions">
-              <button className="btn btn-primary" onClick={handleAddSchool}>+ إضافة مدرسة جديدة</button>
-              <button 
-                  className={`btn btn-secondary ${justAddedClass ? 'btn-added' : ''}`} 
-                  onClick={handleAddClassToLastSchool}
-                  disabled={justAddedClass}
-              >
-                  {justAddedClass ? 'تمت الإضافة!' : '+ إضافة صف للمدرسة الأخيرة'}
-              </button>
-          </div>
-
           {schools.map((school) => (
             <div key={school.id} className="school-card">
               <div className="card-header">
@@ -913,7 +958,11 @@ const App = () => {
                     </div>
                   ))}
                   
-                  <button className="btn btn-secondary add-subject-btn" onClick={() => handleAddSubject(school.id, schoolClass.id)}>+ إضافة مادة جديدة</button>
+                  <div className="inline-actions">
+                    <button className="btn btn-secondary add-subject-btn" onClick={() => handleAddSubject(school.id, schoolClass.id)}>+ إضافة مادة جديدة</button>
+                    <button className="btn btn-secondary add-class-btn" onClick={() => handleAddClass(school.id)}>+ إضافة صف جديد</button>
+                    <button className="btn btn-primary add-school-btn" onClick={handleAddSchool}>+ إضافة مدرسة جديدة</button>
+                  </div>
                   
                   <div className="result-header">
                       <h4>النتائج</h4>

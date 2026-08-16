@@ -582,20 +582,25 @@ body {
 }
 
 
-.add-subject-btn {
-  width: 100%;
-  margin-top: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-/* --- Action Buttons --- */
-.main-actions {
+.inline-actions {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: 1fr;
   gap: 0.75rem;
+  margin-top: 1rem;
   margin-bottom: 1.5rem;
 }
 
+@media (min-width: 640px) {
+  .inline-actions {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.inline-actions .btn {
+  width: 100%;
+}
+
+/* --- Action Buttons --- */
 .bottom-actions {
   margin-top: 1.5rem;
   display: grid;
