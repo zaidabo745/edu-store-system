@@ -1,3 +1,4 @@
+
 :root {
   /* Font Sizes */
   --font-size-xs: 12px;
@@ -332,79 +333,6 @@ body {
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
-
-/* --- Collapsible Default Settings Section --- */
-.defaults-section {
-  border: 1px solid var(--c-border);
-  border-radius: 6px;
-  margin-bottom: 1.5rem;
-  overflow: hidden;
-}
-
-.defaults-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  padding: 1rem 1.5rem;
-  background-color: var(--c-background);
-  border: none;
-  cursor: pointer;
-  font-family: 'Cairo', sans-serif;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--c-text-primary);
-  text-align: right;
-  transition: background-color 0.2s;
-}
-
-.defaults-header:hover {
-  background-color: var(--c-info-bg);
-}
-
-.defaults-header[aria-expanded="true"] {
-  border-bottom: 1px solid var(--c-border);
-}
-
-.chevron-icon {
-  width: 1.2rem;
-  height: 1.2rem;
-  fill: var(--c-text-secondary);
-  transition: transform 0.3s ease;
-}
-
-.chevron-icon.expanded {
-  transform: rotate(180deg);
-}
-
-.defaults-content-collapsible {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.4s ease-in-out;
-  background-color: var(--c-background);
-}
-
-.defaults-content-collapsible.expanded {
-  max-height: 600px;
-}
-
-.defaults-content-inner {
-  padding: 1rem 1.5rem;
-}
-
-.defaults-content-inner h4 {
-  text-align: center;
-  color: var(--c-text-secondary);
-  margin-bottom: 1rem;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.defaults-content-inner .settings-grid .form-group label {
-  font-size: 0.85rem;
-  color: var(--c-text-secondary);
-}
-
 
 .form-group {
   flex-grow: 1;
@@ -852,6 +780,100 @@ body {
 .font-size-control button {
     font-size: 0.85rem;
     padding: 0.6rem 0.5rem;
+}
+
+/* --- Settings Reset Section --- */
+.settings-group-reset {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px dashed var(--c-border);
+}
+
+.settings-desc {
+  font-size: 0.85rem;
+  color: var(--c-text-secondary);
+  line-height: 1.5;
+  margin-bottom: 0.75rem;
+}
+
+.btn-reset-action {
+  background-color: var(--c-danger-bg);
+  color: var(--c-danger);
+  border: 1.5px solid var(--c-danger-border);
+  padding: 0.6rem 1rem;
+  width: 100%;
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-reset-action:hover {
+  background-color: var(--c-danger);
+  color: #ffffff;
+}
+
+.btn-reset-action svg {
+  transition: transform 0.3s ease;
+}
+
+.btn-reset-action:hover svg {
+  transform: rotate(180deg);
+}
+
+/* --- Toast Notification --- */
+.toast-notification {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  left: 2rem;
+  max-width: 420px;
+  margin: 0 auto;
+  background-color: var(--c-header);
+  color: #ffffff;
+  padding: 0.85rem 1.25rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  z-index: 1100;
+  font-size: 0.95rem;
+  animation: toast-slide-up 0.3s ease-out;
+  direction: rtl;
+}
+
+@keyframes toast-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-close-btn {
+  background: none;
+  border: none;
+  color: #ffffff;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0.25rem;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.toast-close-btn:hover {
+  opacity: 1;
 }
 
 

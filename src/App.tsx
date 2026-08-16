@@ -22,11 +22,6 @@ interface School {
   id: string;
   name: string;
   classes: SchoolClass[];
-  defaultSubjectValues: {
-    students: number;
-    distribution: number;
-    booksPerCarton: number;
-  };
 }
 
 interface LogEntry {
@@ -35,16 +30,34 @@ interface LogEntry {
   data: School[];
 }
 
+interface DefaultSubjectValues {
+  students: number;
+  distribution: number;
+  booksPerCarton: number;
+}
+
 interface Settings {
   theme: 'light' | 'dark' | 'system';
   fontSize: 'x-small' | 'small' | 'medium' | 'large' | 'x-large';
+  defaults: DefaultSubjectValues;
 }
 
 
 // --- Confirmation Modal Component ---
-const ConfirmationModal = ({ isOpen, message, onConfirm, onCancel }: {
+const ConfirmationModal = ({ 
+  isOpen, 
+  title = 'تأكيد الإجراء',
+  message, 
+  confirmText = 'تأكيد الحذف',
+  confirmButtonClass = 'btn btn-danger',
+  onConfirm, 
+  onCancel 
+}: {
   isOpen: boolean;
+  title?: string;
   message: string;
+  confirmText?: string;
+  confirmButtonClass?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
@@ -68,14 +81,14 @@ const ConfirmationModal = ({ isOpen, message, onConfirm, onCancel }: {
     <div className="modal-backdrop" onClick={onCancel}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3>تأكيد الإجراء</h3>
+          <h3>{title}</h3>
         </div>
         <div className="modal-body">
-          <p>{message}</p>
+          <p style={{ whiteSpace: 'pre-line' }}>{message}</p>
         </div>
         <div className="modal-footer">
           <button className="btn btn-secondary-modal" onClick={onCancel}>إلغاء</button>
-          <button className="btn btn-danger" onClick={onConfirm}>تأكيد الحذف</button>
+          <button className={confirmButtonClass} onClick={onConfirm}>{confirmText}</button>
         </div>
       </div>
     </div>
@@ -84,11 +97,18 @@ const ConfirmationModal = ({ isOpen, message, onConfirm, onCancel }: {
 
 
 // --- Settings Modal Component ---
-const SettingsModal = ({ isOpen, onClose, currentSettings, onSave }: {
+const SettingsModal = ({ 
+    isOpen, 
+    onClose, 
+    currentSettings, 
+    onSave,
+    onResetData
+}: {
     isOpen: boolean;
     onClose: () => void;
     currentSettings: Settings;
     onSave: (newSettings: Settings) => void;
+    onResetData: () => void;
 }) => {
     const [localSettings, setLocalSettings] = useState(currentSettings);
 
@@ -103,11 +123,22 @@ const SettingsModal = ({ isOpen, onClose, currentSettings, onSave }: {
         onClose();
     };
 
+    const handleDefaultChange = (field: keyof DefaultSubjectValues, value: string) => {
+        const numValue = parseInt(value, 10);
+        setLocalSettings(s => ({
+            ...s,
+            defaults: {
+                ...s.defaults,
+                [field]: isNaN(numValue) ? 0 : numValue
+            }
+        }));
+    };
+
     return (
         <div className="modal-backdrop" onClick={onClose}>
             <div className="modal-content" onClick={(e) => e.stopPropagation()}>
                 <div className="modal-header">
-                    <h3>الإعدادات</h3>
+                    <h3>الإعدادات والخيارات</h3>
                 </div>
                 <div className="modal-body">
                     <div className="settings-group">
@@ -128,10 +159,63 @@ const SettingsModal = ({ isOpen, onClose, currentSettings, onSave }: {
                             <button className={localSettings.fontSize === 'x-large' ? 'active' : ''} onClick={() => setLocalSettings(s => ({ ...s, fontSize: 'x-large' }))}>كبير جداً</button>
                         </div>
                     </div>
+
+                    <div className="settings-group">
+                        <h4>القيم الافتراضية للمواد الجديدة</h4>
+                        <div className="settings-grid">
+                            <div className="form-group">
+                                <label>عدد الطلاب</label>
+                                <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    className="form-control"
+                                    value={localSettings.defaults.students || ''}
+                                    onChange={(e) => handleDefaultChange('students', e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label>نسبة التوزيع (%)</label>
+                                <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    className="form-control"
+                                    value={localSettings.defaults.distribution || ''}
+                                    onChange={(e) => handleDefaultChange('distribution', e.target.value)}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label>الكتب بالكرتون</label>
+                                <input
+                                    type="number"
+                                    inputMode="numeric"
+                                    className="form-control"
+                                    value={localSettings.defaults.booksPerCarton || ''}
+                                    onChange={(e) => handleDefaultChange('booksPerCarton', e.target.value)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="settings-group settings-group-reset">
+                        <h4>تحديث وبدء جلسة جديدة</h4>
+                        <p className="settings-desc">
+                            في حال كنت قد استخدمت التطبيق سابقاً وتريد مسح كافة البيانات المدخلة في المتصفح والبدء من جديد.
+                        </p>
+                        <button
+                            type="button"
+                            className="btn btn-reset-action"
+                            onClick={onResetData}
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                                <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+                            </svg>
+                            تحديث وبدء من جديد (مسح البيانات)
+                        </button>
+                    </div>
                 </div>
                 <div className="modal-footer">
                     <button className="btn btn-secondary-modal" onClick={onClose}>إلغاء</button>
-                    <button className="btn btn-primary" onClick={handleSave}>حفظ</button>
+                    <button className="btn btn-primary" onClick={handleSave}>حفظ الإعدادات</button>
                 </div>
             </div>
         </div>
@@ -140,34 +224,28 @@ const SettingsModal = ({ isOpen, onClose, currentSettings, onSave }: {
 
 
 // --- Initial State Factory ---
-const createNewSubject = (defaults?: Partial<School['defaultSubjectValues']>): Subject => ({
+const createNewSubject = (defaults: DefaultSubjectValues): Subject => ({
   id: crypto.randomUUID(),
   name: '',
-  students: defaults?.students || 0,
-  distribution: defaults?.distribution ?? 100,
-  booksPerCarton: defaults?.booksPerCarton || 0,
+  students: defaults.students,
+  distribution: defaults.distribution,
+  booksPerCarton: defaults.booksPerCarton,
 });
 
-const createNewClass = (defaults?: Partial<School['defaultSubjectValues']>): SchoolClass => ({
+const createNewClass = (defaults: DefaultSubjectValues): SchoolClass => ({
   id: crypto.randomUUID(),
   name: 'الصف الأول',
   subjects: [createNewSubject(defaults)],
 });
 
-const createNewSchool = (): School => ({
+const createNewSchool = (defaults: DefaultSubjectValues): School => ({
   id: crypto.randomUUID(),
   name: '',
-  classes: [createNewClass()],
-  defaultSubjectValues: {
-    students: 0,
-    distribution: 100,
-    booksPerCarton: 0,
-  },
+  classes: [createNewClass(defaults)],
 });
 
 // --- Pure Calculation Function ---
-// FIX: Changed return type from JSX.Element to React.ReactElement to fix "Cannot find namespace 'JSX'" error.
-const calculateClassResult = (schoolClass: SchoolClass, school: School, viewMode: 'summary' | 'detailed' = 'detailed'): React.ReactElement => {
+const calculateClassResult = (schoolClass: SchoolClass, schoolName: string, viewMode: 'summary' | 'detailed' = 'detailed'): React.ReactElement => {
     const getQuantityLine = (totalBooksNeeded: number, booksPerCarton: number): string => {
         if (booksPerCarton <= 0) return 'عدد الكتب بالكرتون غير صحيح.';
         const fullCartons = Math.floor(totalBooksNeeded / booksPerCarton);
@@ -186,7 +264,7 @@ const calculateClassResult = (schoolClass: SchoolClass, school: School, viewMode
     if (viewMode === 'summary') {
         return (
             <div className="result-summary">
-                <h5 className="result-summary-title">ملخص: {school.name || 'مدرسة بدون اسم'} - {schoolClass.name}</h5>
+                <h5 className="result-summary-title">ملخص: {schoolName || 'مدرسة بدون اسم'} - {schoolClass.name}</h5>
                 <ul className="result-summary-list">
                     {schoolClass.subjects.map(subject => {
                         const subjectIncomplete = !subject.students || subject.students <= 0 || !subject.booksPerCarton || subject.booksPerCarton <= 0 || !subject.distribution || subject.distribution <= 0;
@@ -214,7 +292,7 @@ const calculateClassResult = (schoolClass: SchoolClass, school: School, viewMode
     // Detailed view
     return (
         <div className="result-detailed">
-            <h5 className="result-detailed-title">{school.name || 'مدرسة بدون اسم'} - {schoolClass.name}</h5>
+            <h5 className="result-detailed-title">{schoolName || 'مدرسة بدون اسم'} - {schoolClass.name}</h5>
             {schoolClass.subjects.map((subject, index) => {
                  const isLastSubject = index === schoolClass.subjects.length - 1;
                  const subjectIncomplete = !subject.students || subject.students <= 0 || !subject.booksPerCarton || subject.booksPerCarton <= 0 || !subject.distribution || subject.distribution <= 0;
@@ -253,27 +331,46 @@ const calculateClassResult = (schoolClass: SchoolClass, school: School, viewMode
 
 // --- Main Application Component ---
 const App = () => {
+  const defaultSettings: Settings = { 
+    theme: 'system', 
+    fontSize: 'medium',
+    defaults: {
+        students: 0,
+        distribution: 100,
+        booksPerCarton: 0
+    }
+  };
+
+  const [settings, setSettings] = useState<Settings>(() => {
+    const savedSettings = localStorage.getItem('appSettings');
+    if (savedSettings) {
+        try {
+            const parsed = JSON.parse(savedSettings);
+            return {
+                ...defaultSettings,
+                ...parsed,
+                defaults: parsed.defaults || defaultSettings.defaults
+            };
+        } catch (e) {
+            return defaultSettings;
+        }
+    }
+    return defaultSettings;
+  });
+
   const [schools, setSchools] = useState<School[]>(() => {
     const savedData = localStorage.getItem('schoolData');
     if (savedData) {
         try {
             const parsedData = JSON.parse(savedData);
             if (Array.isArray(parsedData) && parsedData.length > 0) {
-                 // Migration logic: ensure every school has defaultSubjectValues
-                 return parsedData.map((school: any) => ({
-                    ...school,
-                    defaultSubjectValues: school.defaultSubjectValues || {
-                        students: 0,
-                        distribution: 100,
-                        booksPerCarton: 0,
-                    }
-                }));
+                 return parsedData;
             }
         } catch (error) {
             console.error("Failed to parse school data from localStorage", error);
         }
     }
-    return [createNewSchool()];
+    return [createNewSchool(settings.defaults)];
   });
   
   const [log, setLog] = useState<LogEntry[]>(() => {
@@ -292,21 +389,33 @@ const App = () => {
   const [activeTab, setActiveTab] = useState<'main' | 'log'>('main');
   const [justAddedClass, setJustAddedClass] = useState(false);
   
-  const [modalState, setModalState] = useState({
+  const [modalState, setModalState] = useState<{
+    isOpen: boolean;
+    title?: string;
+    message: string;
+    confirmText?: string;
+    confirmButtonClass?: string;
+    onConfirm: () => void;
+  }>({
     isOpen: false,
+    title: 'تأكيد الإجراء',
     message: '',
+    confirmText: 'تأكيد الحذف',
+    confirmButtonClass: 'btn btn-danger',
     onConfirm: () => {},
   });
 
   const [classViewModes, setClassViewModes] = useState<{ [key: string]: 'summary' | 'detailed' }>({});
-  
-  const defaultSettings: Settings = { theme: 'system', fontSize: 'medium' };
-  const [settings, setSettings] = useState<Settings>(() => {
-    const savedSettings = localStorage.getItem('appSettings');
-    return savedSettings ? JSON.parse(savedSettings) : defaultSettings;
-  });
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [expandedDefaults, setExpandedDefaults] = useState<{ [key: string]: boolean }>({});
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // --- Show Temporary Toast ---
+  const showToast = (message: string) => {
+    setToastMessage(message);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
 
   // --- Save to Local Storage ---
   useEffect(() => {
@@ -370,13 +479,16 @@ const App = () => {
 
   // --- Handlers ---
   const handleAddSchool = () => {
-    setSchools([...schools, createNewSchool()]);
+    setSchools([...schools, createNewSchool(settings.defaults)]);
   };
 
   const handleRemoveSchool = (schoolId: string) => {
     setModalState({
       isOpen: true,
+      title: 'تأكيد حذف المدرسة',
       message: 'هل أنت متأكد من حذف هذه المدرسة وكل ما فيها من بيانات؟ لا يمكن التراجع عن هذا الإجراء.',
+      confirmText: 'تأكيد الحذف',
+      confirmButtonClass: 'btn btn-danger',
       onConfirm: () => {
         setSchools(prevSchools => prevSchools.filter(s => s.id !== schoolId));
         closeConfirmationModal();
@@ -387,7 +499,7 @@ const App = () => {
   const handleAddClass = (schoolId: string) => {
     const school = schools.find(s => s.id === schoolId);
     if (school) {
-      const newClass = { ...createNewClass(school.defaultSubjectValues), name: `الصف ${school.classes.length + 1}` };
+      const newClass = { ...createNewClass(settings.defaults), name: `الصف ${school.classes.length + 1}` };
       updateSchool(schoolId, { classes: [...school.classes, newClass] });
     }
   };
@@ -403,7 +515,10 @@ const App = () => {
   const handleRemoveClass = (schoolId: string, classId: string) => {
     setModalState({
       isOpen: true,
+      title: 'تأكيد حذف الصف',
       message: 'هل أنت متأكد من حذف هذا الصف وكل مواده؟ لا يمكن التراجع عن هذا الإجراء.',
+      confirmText: 'تأكيد الحذف',
+      confirmButtonClass: 'btn btn-danger',
       onConfirm: () => {
         const school = schools.find(s => s.id === schoolId);
         if (school) {
@@ -419,7 +534,7 @@ const App = () => {
     if (school) {
         const schoolClass = school.classes.find(c => c.id === classId);
         if (schoolClass) {
-            const newSubjectWithDefaults = createNewSubject(school.defaultSubjectValues);
+            const newSubjectWithDefaults = createNewSubject(settings.defaults);
             updateClass(schoolId, classId, { subjects: [...schoolClass.subjects, newSubjectWithDefaults] });
         }
     }
@@ -442,29 +557,10 @@ const App = () => {
     });
   };
   
-  const handleSchoolDefaultValueChange = (schoolId: string, field: 'students' | 'distribution' | 'booksPerCarton', value: string) => {
-    const numValue = parseInt(value, 10);
-    const school = schools.find(s => s.id === schoolId);
-    if (school) {
-        const newDefaults = {
-            ...school.defaultSubjectValues,
-            [field]: isNaN(numValue) ? 0 : numValue
-        };
-        updateSchool(schoolId, { defaultSubjectValues: newDefaults });
-    }
-  };
-  
   const handleToggleClassViewMode = (classId: string) => {
     setClassViewModes(prev => ({
         ...prev,
         [classId]: prev[classId] === 'summary' ? 'detailed' : 'summary'
-    }));
-  };
-  
-  const handleToggleDefaults = (schoolId: string) => {
-    setExpandedDefaults(prev => ({
-        ...prev,
-        [schoolId]: !prev[schoolId]
     }));
   };
 
@@ -506,7 +602,6 @@ const App = () => {
     const worksheetData = [headers, ...dataRows];
     const ws = XLSX.utils.aoa_to_sheet(worksheetData);
     
-    // Set column widths for better readability
     ws['!cols'] = [
         { wch: 25 }, // المدرسة
         { wch: 15 }, // الصف
@@ -517,7 +612,7 @@ const App = () => {
         { wch: 12 }, // إجمالي الكتب
         { wch: 25 }, // الكمية المطلوبة
     ];
-    ws['!rows'] = [{ hpt: 20 }]; // Set header row height
+    ws['!rows'] = [{ hpt: 20 }];
     
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "بيانات الكتب");
@@ -622,19 +717,24 @@ const App = () => {
       const newLogEntry: LogEntry = {
           id: crypto.randomUUID(),
           date: new Date().toISOString(),
-          data: JSON.parse(JSON.stringify(schools)) // Deep copy
+          data: JSON.parse(JSON.stringify(schools))
       };
       setLog(prevLog => [newLogEntry, ...prevLog]);
-      setActiveTab('log'); // Switch to log view after archiving
+      setActiveTab('log');
+      showToast('تم حفظ العملية الحالية وأرشفتها بنجاح في السجل.');
   };
   
   const handleDeleteLogEntry = (id: string) => {
     setModalState({
       isOpen: true,
-      message: 'هل أنت متأكد من حذف هذا السجل؟ لا يمكن التراجع عن هذا الإجراء.',
+      title: 'تأكيد حذف السجل',
+      message: 'هل أنت متأكد من حذف هذا السجل المؤرشف؟ لا يمكن التراجع عن هذا الإجراء.',
+      confirmText: 'تأكيد الحذف',
+      confirmButtonClass: 'btn btn-danger',
       onConfirm: () => {
         setLog(prevLog => prevLog.filter(entry => entry.id !== id));
         closeConfirmationModal();
+        showToast('تم حذف السجل المحدد.');
       },
     });
   };
@@ -642,19 +742,57 @@ const App = () => {
   const handleClearLog = () => {
     setModalState({
       isOpen: true,
-      message: 'هل أنت متأكد من مسح السجل بالكامل؟ لا يمكن التراجع عن هذا الإجراء.',
+      title: 'تأكيد مسح السجل بالكامل',
+      message: 'هل أنت متأكد من مسح جميع العمليات المؤرشفة في السجل؟ لا يمكن التراجع عن هذا الإجراء.',
+      confirmText: 'نعم، مسح السجل',
+      confirmButtonClass: 'btn btn-danger',
       onConfirm: () => {
         setLog([]);
         closeConfirmationModal();
+        showToast('تم مسح سجل العمليات المؤرشفة بالكامل.');
+      },
+    });
+  };
+
+  const handleResetAppData = () => {
+    setIsSettingsModalOpen(false);
+    setModalState({
+      isOpen: true,
+      title: 'تنبيه: تحديث وبدء جلسة جديدة',
+      message: `⚠️ تنبيه هام:
+سيتم مسح جميع بيانات المدارس والمواد المدخلة حالياً والبدء من جديد تماماً.
+
+إذا كانت لديك أي بيانات هامة لم تقم بحفظها، يرجى إلغاء هذا الإجراء وتصدير البيانات أولاً (إلى Excel أو Word أو حفظها عبر زر "أرشفة العملية الحالية").
+
+هل أنت متأكد من رغبتك في مسح البيانات والبدء من جديد الآن؟`,
+      confirmText: 'نعم، مسح البيانات والبدء من جديد',
+      confirmButtonClass: 'btn btn-danger',
+      onConfirm: () => {
+        localStorage.removeItem('schoolData');
+        setSchools([createNewSchool(settings.defaults)]);
+        setClassViewModes({});
+        setActiveTab('main');
+        closeConfirmationModal();
+        showToast('تمت إعادة تعيين البرنامج بنجاح وبدء جلسة جديدة فارغة.');
       },
     });
   };
 
   return (
-    <div>
+    <div className="app-root">
+      {toastMessage && (
+        <div className="toast-notification" role="status" aria-live="polite">
+          <span>{toastMessage}</span>
+          <button className="toast-close-btn" onClick={() => setToastMessage(null)}>&times;</button>
+        </div>
+      )}
+
       <ConfirmationModal
         isOpen={modalState.isOpen}
+        title={modalState.title}
         message={modalState.message}
+        confirmText={modalState.confirmText}
+        confirmButtonClass={modalState.confirmButtonClass}
         onConfirm={modalState.onConfirm}
         onCancel={closeConfirmationModal}
       />
@@ -663,7 +801,11 @@ const App = () => {
         isOpen={isSettingsModalOpen}
         onClose={() => setIsSettingsModalOpen(false)}
         currentSettings={settings}
-        onSave={setSettings}
+        onSave={(newSettings) => {
+          setSettings(newSettings);
+          showToast('تم حفظ الإعدادات بنجاح.');
+        }}
+        onResetData={handleResetAppData}
       />
 
       <header className="header">
@@ -714,65 +856,6 @@ const App = () => {
                 </div>
                 {schools.length > 1 && <button className="remove-btn" onClick={() => handleRemoveSchool(school.id)}>&times;</button>}
               </div>
-
-              <div className="defaults-section">
-                <button
-                  className="defaults-header"
-                  onClick={() => handleToggleDefaults(school.id)}
-                  aria-expanded={!!expandedDefaults[school.id]}
-                  aria-controls={`defaults-content-${school.id}`}
-                >
-                  <span>الإعدادات الافتراضية للمواد</span>
-                  <svg className={`chevron-icon ${expandedDefaults[school.id] ? 'expanded' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
-                    <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z" />
-                    <path d="M0 0h24v24H0z" fill="none"/>
-                  </svg>
-                </button>
-                <div
-                  id={`defaults-content-${school.id}`}
-                  className={`defaults-content-collapsible ${expandedDefaults[school.id] ? 'expanded' : ''}`}
-                >
-                  <div className="defaults-content-inner">
-                    <h4>الإعدادات الافتراضية للمواد الجديدة في هذه المدرسة</h4>
-                    <div className="settings-grid">
-                      <div className="form-group">
-                        <label htmlFor={`defaultStudents-${school.id}`}>عدد الطلاب</label>
-                        <input
-                          type="number"
-                          id={`defaultStudents-${school.id}`}
-                          inputMode="numeric"
-                          className="form-control"
-                          value={school.defaultSubjectValues.students || ''}
-                          onChange={(e) => handleSchoolDefaultValueChange(school.id, 'students', e.target.value)}
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label htmlFor={`defaultDistribution-${school.id}`}>نسبة التوزيع (%)</label>
-                        <input
-                          type="number"
-                          id={`defaultDistribution-${school.id}`}
-                          inputMode="numeric"
-                          className="form-control"
-                          value={school.defaultSubjectValues.distribution || ''}
-                          onChange={(e) => handleSchoolDefaultValueChange(school.id, 'distribution', e.target.value)}
-                        />
-                      </div>
-                      <div className="form-group">
-                        <label htmlFor={`defaultBooksPerCarton-${school.id}`}>الكتب بالكرتون</label>
-                        <input
-                          type="number"
-                          id={`defaultBooksPerCarton-${school.id}`}
-                          inputMode="numeric"
-                          className="form-control"
-                          value={school.defaultSubjectValues.booksPerCarton || ''}
-                          onChange={(e) => handleSchoolDefaultValueChange(school.id, 'booksPerCarton', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
 
               {school.classes.map((schoolClass) => (
                 <div key={schoolClass.id} className="class-card">
@@ -849,7 +932,7 @@ const App = () => {
                           </label>
                       </div>
                   </div>
-                  <div className="result-box">{calculateClassResult(schoolClass, school, classViewModes[schoolClass.id] || 'detailed')}</div>
+                  <div className="result-box">{calculateClassResult(schoolClass, school.name, classViewModes[schoolClass.id] || 'detailed')}</div>
                 </div>
               ))}
             </div>
